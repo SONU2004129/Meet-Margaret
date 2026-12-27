@@ -1,0 +1,19 @@
+{
+  "name": "meet-margaret",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tailwindcss -i src/styles.css -o public/styles.css --minify",
+    "predev": "npm run build",
+    "dev": "node server/dev.js",
+    "pretest": "npm run build",
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "tailwindcss": "3.4.17"
+  }
+}

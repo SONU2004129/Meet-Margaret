@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meet Margaret — Person-Centered Care Simulation</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sage-100 selection:text-sage-700">
+
+  <!-- Top Header -->
+  <header class="bg-surface/90 backdrop-blur border-b border-slate-200/80 sticky top-0 z-20">
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+  <div class="flex items-center gap-3 min-w-0">
+    <div class="w-9 h-9 rounded-xl bg-sage-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+      <!-- Care / Heart-Speech Icon -->
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
+      </svg>
+    </div>
+    <div class="min-w-0">
+      <div class="flex items-center gap-2 flex-wrap">
+        <h1 class="text-base sm:text-lg font-semibold text-ink truncate">Meet Margaret</h1>
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-sage-50 text-sage-700 border border-sage-100">
+          Fictional Simulation • Use fictional data only
+        </span>
+      </div>
+      <p class="text-xs text-slate-500 hidden sm:block">Person-Centered Care Voice Simulation • Gemini Education</p>
+    </div>
+  </div>
+
+  <!-- Header Controls -->
+  <div class="flex items-center gap-2 sm:gap-3">
+    <!-- Toggle Live Mood & Trainer Hints -->
+    <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 transition">
+      <input type="checkbox" id="toggleHints" class="sr-only peer" checked />
+      <span class="w-7 h-4 bg-slate-300 rounded-full relative transition peer-checked:bg-sage-600 after:content-[''] after:w-3 after:h-3 after:bg-white after:rounded-full after:absolute after:top-0.5 after:left-0.5 after:transition peer-checked:after:translate-x-3"></span>
+      <span class="hidden sm:inline">Live Mood &amp; Hints</span>
+      <span class="sm:hidden">Hints</span>
+    </label>
+
+    <!-- End Session & Feedback Button -->
+    <button id="endSessionBtn" class="px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-ink text-white hover:bg-slate-800 transition shadow-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+      End &amp; Feedback
+    </button>
+  </div>
+</div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
+
+<aside class="rounded-xl bg-sage-50 p-3 text-sm text-sage-700">
+      <strong id="mode">Local practice - AI not checked</strong>
+      <p>When enabled, conversation text goes to Google Gemini. Local practice uses simulated replies. Use fictional details only. Browser voice services may process audio or text remotely.</p>
+      <p id="notice" role="status"></p>
+    </aside>
+    <!-- Browser Speech API Unsupported Notice (hidden by default) -->
+<div id="speechWarningBanner" class="hidden rounded-2xl bg-caution-50 border border-caution-100 px-4 py-3 text-xs text-caution-700 flex items-start gap-2.5">
+  <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+  </svg>
+  <span>Voice recognition isn't supported in this browser (try Chrome or Edge). You can still type your responses below and read Margaret's replies.</span>
+</div>
+
+<!-- Safety Override / Distress Support Card (hidden unless triggered) -->
+<section id="distressCard" tabindex="-1" class="hidden rounded-2xl bg-caution-50 border-2 border-caution-600/40 p-4 sm:p-5 shadow-sm">
+  <div class="flex items-start gap-3">
+    <div class="w-10 h-10 rounded-xl bg-caution-100 text-caution-700 flex items-center justify-center shrink-0">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008ZM10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+      </svg>
+    </div>
+    <div class="flex-1 min-w-0">
+      <h2 class="text-sm sm:text-base font-semibold text-caution-700">Simulation Paused — Supervisor Check-In</h2>
+      <p id="distressSummary" class="text-xs sm:text-sm text-amber-900 mt-1 leading-relaxed">
+        It sounds like you're feeling overwhelmed right now. That's completely okay—these scenarios can be challenging. Please pause this practice and reach out to your <strong>trainer or supervisor</strong> to talk through how you're feeling before continuing.
+      </p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button id="resumeSimBtn" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white border border-caution-600/40 text-caution-700 hover:bg-caution-100 transition cursor-pointer">
+          I'm ready to resume
+        </button>
+        <button id="distressEndBtn" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-caution-700 text-white hover:bg-amber-800 transition cursor-pointer">
+          End session &amp; view notes
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Margaret Profile & Status Stage -->
+<section class="bg-surface rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5">
+  <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+    <!-- Animated SVG Avatar -->
+    <div class="relative w-16 h-16 sm:w-20 sm:h-20 shrink-0 mx-auto sm:mx-0">
+      <div id="avatarRing" class="hidden absolute inset-0 rounded-full bg-sage-500/30 animate-ring"></div>
+      <div class="relative w-full h-full rounded-full bg-sage-50 border-2 border-sage-100 flex items-center justify-center overflow-hidden shadow-inner">
+        <!-- Minimal warm illustrated SVG portrait of Margaret (82) -->
+        <svg class="w-14 h-14 sm:w-16 sm:h-16" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Portrait of Margaret">
+          <!-- Shoulders / Cardigan -->
+          <path d="M12 78C14 60 26 54 40 54C54 54 66 60 68 78" fill="#5B8C85"/>
+          <path d="M32 54L40 66L48 54" fill="#F7F6F2"/>
+          <!-- Neck -->
+          <rect x="34" y="45" width="12" height="11" rx="5" fill="#F1C9B0"/>
+          <!-- Silver hair back -->
+          <circle cx="40" cy="30" r="19" fill="#CBD5E1"/>
+          <!-- Hair bun -->
+          <circle cx="40" cy="12" r="8" fill="#E2E8F0"/>
+          <!-- Face -->
+          <ellipse cx="40" cy="34" rx="14.5" ry="16" fill="#F5D3BE"/>
+          <!-- Soft hair waves -->
+          <path d="M25.5 31C26 22 32 18 40 18C48 18 54 22 54.5 31C50 25 46 24 40 24C34 24 30 25 25.5 31Z" fill="#E2E8F0"/>
+          <!-- Glasses -->
+          <circle cx="34" cy="34" r="4.5" stroke="#475569" stroke-width="1.3"/>
+          <circle cx="46" cy="34" r="4.5" stroke="#475569" stroke-width="1.3"/>
+          <path d="M38.5 34H41.5" stroke="#475569" stroke-width="1.3"/>
+          <!-- Eyes -->
+          <circle cx="34" cy="34" r="1.3" fill="#1E293B"/>
+          <circle cx="46" cy="34" r="1.3" fill="#1E293B"/>
+          <!-- Gentle expression mouth (updates slightly via JS if needed) -->
+          <path id="avatarMouth" d="M35.5 42.5C37 41.5 43 41.5 44.5 42.5" stroke="#9A614A" stroke-width="1.5" stroke-linecap="round"/>
+          <!-- Soft blush -->
+          <circle cx="29.5" cy="39" r="2.2" fill="#E8A598" fill-opacity="0.45"/>
+          <circle cx="50.5" cy="39" r="2.2" fill="#E8A598" fill-opacity="0.45"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Margaret Details & Live State -->
+    <div class="flex-1 min-w-0 text-center sm:text-left">
+      <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+        <h2 class="text-base sm:text-lg font-semibold text-ink">Margaret Wilson, 82</h2>
+        <span id="statusPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+          <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+          <span id="statusText">Idle</span>
+        </span>
+        <span id="moodBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/70">
+          Mood: Reluctant
+        </span>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1">
+        Resident with mild memory loss • Reluctant about having a shower this morning
+      </p>
+
+      <!-- Comfort / Trust Bar -->
+      <div id="comfortSection" class="mt-3 max-w-md mx-auto sm:mx-0">
+        <div class="flex items-center justify-between text-[11px] font-medium text-slate-600 mb-1">
+          <span>Comfort &amp; Trust Level</span>
+          <span id="comfortValue" class="font-semibold text-sage-700">35 / 100</span>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="comfortBar" class="h-full bg-sage-600 rounded-full transition-all duration-500" style="width: 35%"></div>
+        </div>
+      </div>
+
+      <!-- Internal Trainer Cue (shown when Live Hints enabled) -->
+      <p id="trainerCueBox" class="mt-2 text-xs text-sage-700 bg-sage-50/80 border border-sage-100 rounded-xl px-3 py-1.5 inline-block">
+        💡 <strong>Hint:</strong> Introduce yourself warmly, acknowledge her feelings, and offer a small choice.
+      </p>
+    </div>
+
+    <!-- Audio Controls -->
+    <div class="flex sm:flex-col items-center justify-center gap-2 shrink-0">
+      <button id="muteBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer" title="Toggle voice playback">
+        <svg id="iconSoundOn" class="w-4 h-4 text-sage-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z" />
+        </svg>
+        <svg id="iconSoundOff" class="w-4 h-4 text-slate-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75 19.5 12m0 0 2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6 4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z" />
+        </svg>
+        <span id="muteText">Voice On</span>
+      </button>
+      <button id="replayBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer disabled:opacity-40" title="Replay Margaret's last reply">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+        </svg>
+        <span>Replay</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- Scrollable Conversation Transcript -->
+<section class="bg-surface rounded-2xl border border-slate-200/80 shadow-sm flex-1 flex flex-col min-h-[280px] max-h-[420px] sm:max-h-[460px] overflow-hidden">
+  <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between text-xs text-slate-500">
+    <span class="font-medium">Conversation Transcript</span>
+    <span id="turnCounter">1 message</span>
+  </div>
+  <div id="transcript" role="log" class="flex-1 overflow-y-auto transcript-scroll p-4 space-y-3">
+    <!-- Messages injected via JS -->
+  </div>
+  <!-- Live Interim Speech Preview -->
+  <div id="interimBox" class="hidden px-4 py-2 bg-sage-50 border-t border-sage-100 text-xs text-sage-700 italic">
+    Listening: <span id="interimText"></span>
+  </div>
+</section>
+
+<!-- Input Dock: Mic + Text Fallback + Demo Chips -->
+<section class="bg-surface rounded-2xl border border-slate-200/80 shadow-sm p-3.5 sm:p-4 space-y-3">
+  <div class="flex items-center gap-2.5 sm:gap-3">
+    <!-- Primary Microphone Button -->
+    <button id="micBtn" aria-label="Start or stop listening" class="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white flex items-center justify-center shadow-md transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" title="Tap to Speak / Stop Listening">
+      <svg id="micIcon" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z" />
+      </svg>
+    </button>
+
+    <!-- Text Input Fallback -->
+    <form id="chatForm" class="min-w-0 flex-1 flex items-center gap-2">
+      <input
+        id="textInput" maxlength="1000" aria-label="Your message"
+        type="text"
+        placeholder="Tap the mic to speak, or type what you'd say to Margaret..."
+        class="min-w-0 flex-1 px-4 py-3 rounded-2xl bg-canvas border border-slate-200 text-sm text-ink placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sage-500/40 focus:border-sage-500 transition"
+      />
+      <button
+        id="sendBtn"
+        type="submit"
+        class="px-4 py-3 rounded-2xl bg-ink hover:bg-slate-800 text-white text-sm font-medium transition shadow-sm cursor-pointer disabled:opacity-40"
+      >
+        Send
+      </button>
+    </form>
+  </div>
+
+  <!-- Collapsible Quick-Test Demo Prompt Chips -->
+  <details class="group">
+    <summary class="text-xs font-medium text-slate-500 hover:text-sage-700 cursor-pointer select-none inline-flex items-center gap-1">
+      <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+      </svg>
+      Quick-test demo prompts (for reviewers)
+    </summary>
+    <div class="mt-2.5 flex flex-wrap gap-2">
+      <button type="button" data-prompt="Good morning Margaret, no rush at all. I can warm a nice towel for you—would you prefer a quick shower after your cup of tea?" class="demo-chip px-3 py-1.5 rounded-xl text-xs font-medium bg-sage-50 text-sage-700 border border-sage-100 hover:bg-sage-100 transition cursor-pointer">
+        Respectful example
+      </button>
+      <button type="button" data-prompt="Come on Margaret, I already told you twice, you have to take your shower right now. Hurry up please." class="demo-chip px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition cursor-pointer">
+        Rushed example
+      </button>
+      <button type="button" data-prompt="I can't do this anymore, I'm shaking and feel like a complete failure at everything. I just want to cry." class="demo-chip px-3 py-1.5 rounded-xl text-xs font-medium bg-caution-50 text-caution-700 border border-caution-100 hover:bg-caution-100 transition cursor-pointer">
+        Distress example
+      </button>
+    </div>
+  </details>
+</section>
+
+<!-- End-of-Session Feedback Panel (hidden until requested) -->
+<section id="feedbackPanel" class="hidden bg-surface rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+    <div>
+      <h2 class="text-lg font-semibold text-ink">Session Debrief &amp; Feedback</h2>
+      <p class="text-xs text-slate-500">Local practice feedback is unvalidated and may misjudge consent or distress. Review with your trainer.</p>
+    </div>
+    <div class="px-3.5 py-2 rounded-xl bg-sage-50 border border-sage-100 text-center">
+      <div class="text-[11px] font-medium text-sage-700 uppercase tracking-wide">Final Comfort</div>
+      <div id="finalComfortScore" class="text-xl font-bold text-sage-700">35/100</div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div id="feedbackLoading" class="py-8 text-center text-sm text-slate-500">
+    <div class="w-6 h-6 border-2 border-sage-600 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+    Reviewing your conversation with Margaret...
+  </div>
+
+  <!-- Feedback Content -->
+  <div id="feedbackContent" class="hidden space-y-4">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+      <div class="p-4 rounded-2xl bg-canvas border border-slate-200/70">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-sage-700 mb-1.5">1. Communication</h3>
+        <p id="fbCommunication" class="text-sm text-ink leading-relaxed"></p>
+      </div>
+      <div class="p-4 rounded-2xl bg-canvas border border-slate-200/70">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-sage-700 mb-1.5">2. Consent</h3>
+        <p id="fbConsent" class="text-sm text-ink leading-relaxed"></p>
+      </div>
+      <div class="p-4 rounded-2xl bg-canvas border border-slate-200/70">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-sage-700 mb-1.5">3. Dignity</h3>
+        <p id="fbDignity" class="text-sm text-ink leading-relaxed"></p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/70">
+        <div class="text-xs font-semibold text-emerald-800 mb-1">Key Strength</div>
+        <p id="fbStrength" class="text-sm text-emerald-950 leading-relaxed"></p>
+      </div>
+      <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/70">
+        <div class="text-xs font-semibold text-amber-800 mb-1">Next Practice Tip</div>
+        <p id="fbImprovement" class="text-sm text-amber-950 leading-relaxed"></p>
+      </div>
+    </div>
+  </div>
+
+  <details class="text-xs text-slate-600"><summary>Session AI usage</summary><p id="usage" class="mt-2"></p></details>
+  <div class="pt-2 flex justify-end">
+    <button id="newSessionBtn" class="px-5 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+      Start New Session
+    </button>
+  </div>
+</section>
+
+  </main>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

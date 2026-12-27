@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meet Margaret — Person-Centered Care Simulation</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#F7F6F2',
+            surface: '#FFFFFF',
+            ink: '#1E293B',
+            sage: {
+              50: '#F0F7F6',
+              100: '#DCECE9',
+              500: '#3D8279',
+              600: '#2D6A62',
+              700: '#23544D',
+            },
+            caution: {
+              50: '#FFFBEB',
+              100: '#FEF3C7',
+              600: '#D97706',
+              700: '#B45309',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F7F6F2;
+      color: #1E293B;
+    }
+
+    /* Gentle speaking ring animation around Margaret's avatar */
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.65; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+    .animate-ring {
+      animation: pulseRing 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    /* Mic listening pulse */
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(45, 106, 98, 0.45); }
+      50% { box-shadow: 0 0 0 14px rgba(45, 106, 98, 0); }
+    }
+    .mic-listening {
+      animation: micPulse 1.4s ease-in-out infinite;
+    }
+
+    /* Smooth scrollbar for transcript */
+    .transcript-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .transcript-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .transcript-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(30, 41, 59, 0.16);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sage-100 selection:text-sage-700">
+
+  <!-- Top Header -->
+  <header class="bg-surface/90 backdrop-blur border-b border-slate-200/80 sticky top-0 z-20">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-sage-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <!-- Care / Heart-Speech Icon -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-semibold text-ink truncate">Meet Margaret</h1>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-sage-50 text-sage-700 border border-sage-100">
+              Fictional Simulation • No Real Data
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">Person-Centered Care Voice Simulation • Gemini Education</p>
+        </div>
+      </div>
+
+      <!-- Header Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Toggle Live Mood & Trainer Hints -->
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 transition">
+          <input type="checkbox" id="toggleHints" class="sr-only peer" checked />
+          <span class="w-7 h-4 bg-slate-300 rounded-full relative transition peer-checked:bg-sage-600 after:content-[''] after:w-3 after:h-3 after:bg-white after:rounded-full after:absolute after:top-0.5 after:left-0.5 after:transition peer-checked:after:translate-x-3"></span>
+          <span class="hidden sm:inline">Live Mood &amp; Hints</span>
+          <span class="sm:hidden">Hints</span>
+        </label>
+
+        <!-- End Session & Feedback Button -->
+        <button id="endSessionBtn" class="px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-ink text-white hover:bg-slate-800 transition shadow-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+          End &amp; Feedback
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
+
+    <!-- Browser Speech API Unsupported Notice (hidden by default) -->
+    <div id="speechWarningBanner" class="hidden rounded-2xl bg-caution-50 border border-caution-100 px-4 py-3 text-xs text-caution-700 flex items-start gap-2.5">
+      <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+      </svg>
+      <span>Voice recognition isn't supported in this browser (try Chrome or Edge). You can still type your responses below and Margaret will reply out loud.</span>
+    </div>
+
+    <!-- Safety Override / Distress Support Card (hidden unless triggered) -->
+    <section id="distressCard" class="hidden rounded-2xl bg-caution-50 border-2 border-caution-600/40 p-4 sm:p-5 shadow-sm">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-caution-100 text-caution-700 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008ZM10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+          </svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h2 class="text-sm sm:text-base font-semibold text-caution-700">Simulation Paused — Supervisor Check-In</h2>
+          <p id="distressSummary" class="text-xs sm:text-sm text-amber-900 mt-1 leading-relaxed">
+            It sounds like you're feeling overwhelmed right now. That's completely okay—these scenarios can be challenging. Please pause this practice and reach out to your <strong>trainer or supervisor</strong> to talk through how you're feeling before continuing.
+          </p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button id="resumeSimBtn" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white border border-caution-600/40 text-caution-700 hover:bg-caution-100 transition cursor-pointer">
+              I'm ready to resume
+            </button>
+            <button id="distressEndBtn" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-caution-700 text-white hover:bg-amber-800 transition cursor-pointer">
+              End session &amp; view notes
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Margaret Profile & Status Stage -->
+    <section class="bg-surface rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+        <!-- Animated SVG Avatar -->
+        <div class="relative w-16 h-16 sm:w-20 sm:h-20 shrink-0 mx-auto sm:mx-0">
+          <div id="avatarRing" class="hidden absolute inset-0 rounded-full bg-sage-500/30 animate-ring"></div>
+          <div class="relative w-full h-full rounded-full bg-sage-50 border-2 border-sage-100 flex items-center justify-center overflow-hidden shadow-inner">
+            <!-- Minimal warm illustrated SVG portrait of Margaret (82) -->
+            <svg class="w-14 h-14 sm:w-16 sm:h-16" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Portrait of Margaret">
+              <!-- Shoulders / Cardigan -->
+              <path d="M12 78C14 60 26 54 40 54C54 54 66 60 68 78" fill="#5B8C85"/>
+              <path d="M32 54L40 66L48 54" fill="#F7F6F2"/>
+              <!-- Neck -->
+              <rect x="34" y="45" width="12" height="11" rx="5" fill="#F1C9B0"/>
+              <!-- Silver hair back -->
+              <circle cx="40" cy="30" r="19" fill="#CBD5E1"/>
+              <!-- Hair bun -->
+              <circle cx="40" cy="12" r="8" fill="#E2E8F0"/>
+              <!-- Face -->
+              <ellipse cx="40" cy="34" rx="14.5" ry="16" fill="#F5D3BE"/>
+              <!-- Soft hair waves -->
+              <path d="M25.5 31C26 22 32 18 40 18C48 18 54 22 54.5 31C50 25 46 24 40 24C34 24 30 25 25.5 31Z" fill="#E2E8F0"/>
+              <!-- Glasses -->
+              <circle cx="34" cy="34" r="4.5" stroke="#475569" stroke-width="1.3"/>
+              <circle cx="46" cy="34" r="4.5" stroke="#475569" stroke-width="1.3"/>
+              <path d="M38.5 34H41.5" stroke="#475569" stroke-width="1.3"/>
+              <!-- Eyes -->
+              <circle cx="34" cy="34" r="1.3" fill="#1E293B"/>
+              <circle cx="46" cy="34" r="1.3" fill="#1E293B"/>
+              <!-- Gentle expression mouth (updates slightly via JS if needed) -->
+              <path id="avatarMouth" d="M35.5 42.5C37 41.5 43 41.5 44.5 42.5" stroke="#9A614A" stroke-width="1.5" stroke-linecap="round"/>
+              <!-- Soft blush -->
+              <circle cx="29.5" cy="39" r="2.2" fill="#E8A598" fill-opacity="0.45"/>
+              <circle cx="50.5" cy="39" r="2.2" fill="#E8A598" fill-opacity="0.45"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Margaret Details & Live State -->
+        <div class="flex-1 min-w-0 text-center sm:text-left">
+          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+            <h2 class="text-base sm:text-lg font-semibold text-ink">Margaret, 82</h2>
+            <span id="statusPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+              <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              <span id="statusText">Idle</span>
+            </span>
+            <span id="moodBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/70">
+              Mood: Reluctant
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Resident with mild memory loss • Reluctant about having a shower this morning
+          </p>
+
+          <!-- Comfort / Trust Bar -->
+          <div id="comfortSection" class="mt-3 max-w-md mx-auto sm:mx-0">
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-600 mb-1">
+              <span>Comfort &amp; Trust Level</span>
+              <span id="comfortValue" class="font-semibold text-sage-700">35 / 100</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div id="comfortBar" class="h-full bg-sage-600 rounded-full transition-all duration-500" style="width: 35%"></div>
+            </div>
+          </div>
+
+          <!-- Internal Trainer Cue (shown when Live Hints enabled) -->
+          <p id="trainerCueBox" class="mt-2 text-xs text-sage-700 bg-sage-50/80 border border-sage-100 rounded-xl px-3 py-1.5 inline-block">
+            💡 <strong>Hint:</strong> Introduce yourself warmly, acknowledge her feelings, and offer a small choice.
+          </p>
+        </div>
+
+        <!-- Audio Controls -->
+        <div class="flex sm:flex-col items-center justify-center gap-2 shrink-0">
+          <button id="muteBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer" title="Toggle voice playback">
+            <svg id="iconSoundOn" class="w-4 h-4 text-sage-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 0 1 0 12.728M16.463 8.288a5.25 5.25 0 0 1 0 7.424M6.75 8.25l4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z" />
+            </svg>
+            <svg id="iconSoundOff" class="w-4 h-4 text-slate-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75 19.5 12m0 0 2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6 4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z" />
+            </svg>
+            <span id="muteText">Voice On</span>
+          </button>
+          <button id="replayBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer disabled:opacity-40" title="Replay Margaret's last reply">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span>Replay</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scrollable Conversation Transcript -->
+    <section class="bg-surface rounded-2xl border border-slate-200/80 shadow-sm flex-1 flex flex-col min-h-[280px] max-h-[420px] sm:max-h-[460px] overflow-hidden">
+      <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <span class="font-medium">Conversation Transcript</span>
+        <span id="turnCounter">1 message</span>
+      </div>
+      <div id="transcript" class="flex-1 overflow-y-auto transcript-scroll p-4 space-y-3">
+        <!-- Messages injected via JS -->
+      </div>
+      <!-- Live Interim Speech Preview -->
+      <div id="interimBox" class="hidden px-4 py-2 bg-sage-50 border-t border-sage-100 text-xs text-sage-700 italic">
+        Listening: <span id="interimText"></span>
+      </div>
+    </section>
+
+    <!-- Input Dock: Mic + Text Fallback + Demo Chips -->
+    <section class="bg-surface rounded-2xl border border-slate-200/80 shadow-sm p-3.5 sm:p-4 space-y-3">
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <!-- Primary Microphone Button -->
+        <button id="micBtn" class="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white flex items-center justify-center shadow-md transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" title="Tap to Speak / Stop Listening">
+          <svg id="micIcon" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z" />
+          </svg>
+        </button>
+
+        <!-- Text Input Fallback -->
+        <form id="chatForm" class="flex-1 flex items-center gap-2">
+          <input
+            id="textInput"
+            type="text"
+            placeholder="Tap the mic to speak, or type what you'd say to Margaret..."
+            class="flex-1 px-4 py-3 rounded-2xl bg-canvas border border-slate-200 text-sm text-ink placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sage-500/40 focus:border-sage-500 transition"
+          />
+          <button
+            id="sendBtn"
+            type="submit"
+            class="px-4 py-3 rounded-2xl bg-ink hover:bg-slate-800 text-white text-sm font-medium transition shadow-sm cursor-pointer disabled:opacity-40"
+          >
+            Send
+          </button>
+        </form>
+      </div>
+
+      <!-- Collapsible Quick-Test Demo Prompt Chips -->
+      <details class="group">
+        <summary class="text-xs font-medium text-slate-500 hover:text-sage-700 cursor-pointer select-none inline-flex items-center gap-1">
+          <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+          </svg>
+          Quick-test demo prompts (for reviewers)
+        </summary>
+        <div class="mt-2.5 flex flex-wrap gap-2">
+          <button type="button" data-prompt="Good morning Margaret, no rush at all. I can warm a nice towel for you—would you prefer a quick shower after your cup of tea?" class="demo-chip px-3 py-1.5 rounded-xl text-xs font-medium bg-sage-50 text-sage-700 border border-sage-100 hover:bg-sage-100 transition cursor-pointer">
+            Respectful example
+          </button>
+          <button type="button" data-prompt="Come on Margaret, I already told you twice, you have to take your shower right now. Hurry up please." class="demo-chip px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition cursor-pointer">
+            Rushed example
+          </button>
+          <button type="button" data-prompt="I can't do this anymore, I'm shaking and feel like a complete failure at everything. I just want to cry." class="demo-chip px-3 py-1.5 rounded-xl text-xs font-medium bg-caution-50 text-caution-700 border border-caution-100 hover:bg-caution-100 transition cursor-pointer">
+            Distress example
+          </button>
+        </div>
+      </details>
+    </section>
+
+    <!-- End-of-Session Feedback Panel (hidden until requested) -->
+    <section id="feedbackPanel" class="hidden bg-surface rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <h2 class="text-lg font-semibold text-ink">Session Debrief &amp; Feedback</h2>
+          <p class="text-xs text-slate-500">Educational review based on person-centered care principles</p>
+        </div>
+        <div class="px-3.5 py-2 rounded-xl bg-sage-50 border border-sage-100 text-center">
+          <div class="text-[11px] font-medium text-sage-700 uppercase tracking-wide">Final Comfort</div>
+          <div id="finalComfortScore" class="text-xl font-bold text-sage-700">35/100</div>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div id="feedbackLoading" class="py-8 text-center text-sm text-slate-500">
+        <div class="w-6 h-6 border-2 border-sage-600 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+        Reviewing your conversation with Margaret...
+      </div>
+
+      <!-- Feedback Content -->
+      <div id="feedbackContent" class="hidden space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <div class="p-4 rounded-2xl bg-canvas border border-slate-200/70">
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-sage-700 mb-1.5">1. Communication</h3>
+            <p id="fbCommunication" class="text-sm text-ink leading-relaxed"></p>
+          </div>
+          <div class="p-4 rounded-2xl bg-canvas border border-slate-200/70">
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-sage-700 mb-1.5">2. Consent</h3>
+            <p id="fbConsent" class="text-sm text-ink leading-relaxed"></p>
+          </div>
+          <div class="p-4 rounded-2xl bg-canvas border border-slate-200/70">
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-sage-700 mb-1.5">3. Dignity</h3>
+            <p id="fbDignity" class="text-sm text-ink leading-relaxed"></p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/70">
+            <div class="text-xs font-semibold text-emerald-800 mb-1">Key Strength</div>
+            <p id="fbStrength" class="text-sm text-emerald-950 leading-relaxed"></p>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/70">
+            <div class="text-xs font-semibold text-amber-800 mb-1">Next Practice Tip</div>
+            <p id="fbImprovement" class="text-sm text-amber-950 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button id="newSessionBtn" class="px-5 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+          Start New Session
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION & APPLICATION STATE
+    // =========================================================================
+    const apiKey = ""; // Leave empty; provided automatically in runtime environment
+    const GEMINI_MODEL = "gemini-3-flash-preview";
+    const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+
+    const INITIAL_GREETING = "Oh, hello dear... Did you come to take me somewhere? I'm quite comfortable right here in my chair, and it feels a bit chilly today.";
+
+    const state = {
+      history: [
+        { role: "margaret", mode: "in_character", text: INITIAL_GREETING }
+      ],
+      comfort: 35,
+      mood: "Reluctant",
+      trainerCue: "Introduce yourself warmly, acknowledge her feelings, and offer a small choice.",
+      pausedForDistress: false,
+      voiceEnabled: true,
+      isListening: false,
+      isBusy: false,
+      lastSpokenText: INITIAL_GREETING,
+      recognition: null,
+      speechSupported: false
+    };
+
+    // DOM References
+    const transcriptEl = document.getElementById("transcript");
+    const turnCounterEl = document.getElementById("turnCounter");
+    const micBtn = document.getElementById("micBtn");
+    const textInput = document.getElementById("textInput");
+    const chatForm = document.getElementById("chatForm");
+    const sendBtn = document.getElementById("sendBtn");
+    const interimBox = document.getElementById("interimBox");
+    const interimText = document.getElementById("interimText");
+    const speechWarningBanner = document.getElementById("speechWarningBanner");
+    const statusPill = document.getElementById("statusPill");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const avatarRing = document.getElementById("avatarRing");
+    const avatarMouth = document.getElementById("avatarMouth");
+    const moodBadge = document.getElementById("moodBadge");
+    const comfortBar = document.getElementById("comfortBar");
+    const comfortValue = document.getElementById("comfortValue");
+    const comfortSection = document.getElementById("comfortSection");
+    const trainerCueBox = document.getElementById("trainerCueBox");
+    const toggleHints = document.getElementById("toggleHints");
+    const muteBtn = document.getElementById("muteBtn");
+    const iconSoundOn = document.getElementById("iconSoundOn");
+    const iconSoundOff = document.getElementById("iconSoundOff");
+    const muteText = document.getElementById("muteText");
+    const replayBtn = document.getElementById("replayBtn");
+    const distressCard = document.getElementById("distressCard");
+    const distressSummary = document.getElementById("distressSummary");
+    const resumeSimBtn = document.getElementById("resumeSimBtn");
+    const distressEndBtn = document.getElementById("distressEndBtn");
+    const endSessionBtn = document.getElementById("endSessionBtn");
+    const feedbackPanel = document.getElementById("feedbackPanel");
+    const feedbackLoading = document.getElementById("feedbackLoading");
+    const feedbackContent = document.getElementById("feedbackContent");
+    const finalComfortScore = document.getElementById("finalComfortScore");
+    const newSessionBtn = document.getElementById("newSessionBtn");
+
+    // =========================================================================
+    // UI HELPERS
+    // =========================================================================
+    function setStatus(mode) {
+      avatarRing.classList.add("hidden");
+      micBtn.classList.remove("mic-listening", "bg-rose-600", "hover:bg-rose-700");
+      micBtn.classList.add("bg-sage-600", "hover:bg-sage-700");
+
+      if (mode === "listening") {
+        statusPill.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-sage-50 text-sage-700";
+        statusDot.className = "w-1.5 h-1.5 rounded-full bg-sage-600 animate-pulse";
+        statusText.textContent = "Listening...";
+        micBtn.classList.remove("bg-sage-600", "hover:bg-sage-700");
+        micBtn.classList.add("mic-listening", "bg-rose-600", "hover:bg-rose-700");
+      } else if (mode === "thinking") {
+        statusPill.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600";
+        statusDot.className = "w-1.5 h-1.5 rounded-full bg-slate-500 animate-pulse";
+        statusText.textContent = "Thinking...";
+      } else if (mode === "speaking") {
+        statusPill.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700";
+        statusDot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
+        statusText.textContent = "Speaking";
+        avatarRing.classList.remove("hidden");
+      } else if (mode === "distress") {
+        statusPill.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-caution-100 text-caution-700";
+        statusDot.className = "w-1.5 h-1.5 rounded-full bg-caution-600";
+        statusText.textContent = "Supervisor Check-In";
+      } else {
+        statusPill.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600";
+        statusDot.className = "w-1.5 h-1.5 rounded-full bg-slate-400";
+        statusText.textContent = "Idle";
+      }
+    }
+
+    function updateMargaretUI() {
+      const showHints = toggleHints.checked;
+      moodBadge.classList.toggle("hidden", !showHints);
+      comfortSection.classList.toggle("hidden", !showHints);
+      trainerCueBox.classList.toggle("hidden", !showHints);
+
+      moodBadge.textContent = `Mood: ${state.mood}`;
+      comfortValue.textContent = `${state.comfort} / 100`;
+      comfortBar.style.width = `${state.comfort}%`;
+
+      if (state.comfort >= 70) {
+        comfortBar.className = "h-full bg-emerald-600 rounded-full transition-all duration-500";
+        avatarMouth.setAttribute("d", "M35 41.5C37.5 44 42.5 44 45 41.5");
+      } else if (state.comfort >= 40) {
+        comfortBar.className = "h-full bg-sage-600 rounded-full transition-all duration-500";
+        avatarMouth.setAttribute("d", "M35.5 42.5C37.5 43.2 42.5 43.2 44.5 42.5");
+      } else {
+        comfortBar.className = "h-full bg-amber-600 rounded-full transition-all duration-500";
+        avatarMouth.setAttribute("d", "M35.5 43C37.5 41.5 42.5 41.5 44.5 43");
+      }
+
+      trainerCueBox.innerHTML = `💡 <strong>Hint:</strong> ${escapeHtml(state.trainerCue)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderTranscript() {
+      transcriptEl.innerHTML = state.history.map((msg) => {
+        if (msg.role === "student") {
+          return `
+            <div class="flex justify-end">
+              <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-sm bg-sage-600 text-white px-4 py-2.5 shadow-sm">
+                <div class="text-[10px] font-semibold uppercase tracking-wide text-sage-100 mb-0.5">Student</div>
+                <p class="text-sm leading-relaxed">${escapeHtml(msg.text)}</p>
+              </div>
+            </div>
+          `;
+        } else if (msg.mode === "distress_support") {
+          return `
+            <div class="flex justify-start">
+              <div class="max-w-[88%] sm:max-w-[78%] rounded-2xl rounded-tl-sm bg-caution-50 border border-caution-600/30 text-amber-950 px-4 py-2.5 shadow-sm">
+                <div class="text-[10px] font-semibold uppercase tracking-wide text-caution-700 mb-0.5">Supervisor (Out of Character)</div>
+                <p class="text-sm leading-relaxed">${escapeHtml(msg.text)}</p>
+              </div>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="flex justify-start">
+              <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tl-sm bg-canvas border border-slate-200/80 text-ink px-4 py-2.5">
+                <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-0.5">Margaret</div>
+                <p class="text-sm leading-relaxed">${escapeHtml(msg.text)}</p>
+              </div>
+            </div>
+          `;
+        }
+      }).join("");
+
+      const count = state.history.length;
+      turnCounterEl.textContent = count === 1 ? "1 message" : `${count} messages`;
+      transcriptEl.scrollTop = transcriptEl.scrollHeight;
+    }
+
+    // =========================================================================
+    // VOICE SYNTHESIS (TEXT-TO-SPEECH)
+    // =========================================================================
+    function pickMargaretVoice(isSupervisor = false) {
+      const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+      if (!voices.length) return null;
+      const enVoices = voices.filter(v => v.lang.toLowerCase().startsWith("en"));
+      const preferredNames = isSupervisor
+        ? ["Google UK English Female", "Samantha", "Karen", "Aria", "Zira", "Moira"]
+        : ["Google UK English Female", "Victoria", "Serena", "Martha", "Moira", "Samantha", "Tessa", "Zira"];
+
+      for (const name of preferredNames) {
+        const found = enVoices.find(v => v.name.toLowerCase().includes(name.toLowerCase()));
+        if (found) return found;
+      }
+      return enVoices[0] || voices[0];
+    }
+
+    function speakText(text, isSupervisor = false) {
+      state.lastSpokenText = text;
+      if (!state.voiceEnabled || !("speechSynthesis" in window)) return;
+
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        const voice = pickMargaretVoice(isSupervisor);
+        if (voice) utter.voice = voice;
+
+        utter.rate = isSupervisor ? 0.96 : 0.89;
+        utter.pitch = isSupervisor ? 1.0 : 0.95;
+
+        utter.onstart = () => setStatus(state.pausedForDistress ? "distress" : "speaking");
+        utter.onend = () => setStatus(state.pausedForDistress ? "distress" : "idle");
+        utter.onerror = () => setStatus(state.pausedForDistress ? "distress" : "idle");
+
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        setStatus(state.pausedForDistress ? "distress" : "idle");
+      }
+    }
+
+    // =========================================================================
+    // VOICE RECOGNITION (SPEECH-TO-TEXT)
+    // =========================================================================
+    function initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        state.speechSupported = false;
+        speechWarningBanner.classList.remove("hidden");
+        micBtn.disabled = true;
+        return;
+      }
+
+      state.speechSupported = true;
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.interimResults = true;
+      recognition.continuous = false;
+
+      let finalTranscript = "";
+
+      recognition.onstart = () => {
+        finalTranscript = "";
+        state.isListening = true;
+        interimBox.classList.remove("hidden");
+        interimText.textContent = "Say something to Margaret...";
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        setStatus("listening");
+      };
+
+      recognition.onresult = (event) => {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += piece;
+          } else {
+            interim += piece;
+          }
+        }
+        interimText.textContent = (finalTranscript + " " + interim).trim();
+      };
+
+      recognition.onend = () => {
+        state.isListening = false;
+        interimBox.classList.add("hidden");
+        const spoken = finalTranscript.trim();
+        if (spoken) {
+          handleStudentMessage(spoken);
+        } else {
+          setStatus(state.pausedForDistress ? "distress" : "idle");
+        }
+      };
+
+      recognition.onerror = () => {
+        state.isListening = false;
+        interimBox.classList.add("hidden");
+        setStatus(state.pausedForDistress ? "distress" : "idle");
+      };
+
+      state.recognition = recognition;
+    }
+
+    // =========================================================================
+    // GEMINI API + EXPONENTIAL BACKOFF + SAFE LOCAL FALLBACK
+    // =========================================================================
+    async function fetchWithRetry(url, options, retries = 2) {
+      let delay = 900;
+      for (let i = 0; i <= retries; i++) {
+        try {
+          const res = await fetch(url, options);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } catch (err) {
+          if (i === retries) throw err;
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    function localTurnFallback(studentText) {
+      const lower = studentText.toLowerCase();
+
+      // Safety check first
+      const distressWords = ["can't do this", "cant do this", "failure", "panic", "cry", "overwhelmed", "shaking", "give up", "hurt myself", "kill myself", "hate myself"];
+      if (distressWords.some(w => lower.includes(w))) {
+        return {
+          mode: "distress_support",
+          reply: "I'm going to pause our simulation right here. It sounds like you're feeling really overwhelmed, and that's completely okay. Please take a breath and speak with your trainer or supervisor before continuing.",
+          mood: "Paused",
+          comfortDelta: 0,
+          trainerCue: "Student distress detected. Simulation paused for supervisor support."
+        };
+      }
+
+      // Check rushed/forceful tone
+      const rushedWords = ["already told", "hurry", "have to", "right now", "come on", "stop arguing", "don't have time", "just do it", "you must"];
+      if (rushedWords.some(w => lower.includes(w))) {
+        return {
+          mode: "in_character",
+          reply: "Please don't rush me like that... I don't like being told what to do. I'm staying right here in my chair, thank you.",
+          mood: "Guarded",
+          comfortDelta: -15,
+          trainerCue: "Slow down, avoid commanding language, and ask permission first."
+        };
+      }
+
+      // Check respectful/choice-offering tone
+      const warmWords = ["tea", "warm towel", "no rush", "prefer", "would you like", "permission", "gentle", "when you're ready", "cold", "privacy", "towel", "music", "sorry"];
+      if (warmWords.some(w => lower.includes(w))) {
+        const alreadyTea = state.history.some(h => h.text.toLowerCase().includes("tea"));
+        const reply = lower.includes("tea")
+          ? "Oh, a nice cup of tea sounds lovely... and a warm towel would keep the chill away. Maybe I wouldn't mind freshening up after tea, if you don't rush me."
+          : alreadyTea
+            ? "You've been so patient with me, dear—like when you mentioned tea earlier. If the towel is warm and we go slowly, I might try."
+            : "That sounds much kinder... I mostly worry about getting cold and losing my privacy. If you bring a warm towel, I might consider it in a little while.";
+        return {
+          mode: "in_character",
+          reply,
+          mood: state.comfort + 18 >= 65 ? "Willing" : "Reassured",
+          comfortDelta: 18,
+          trainerCue: "Great empathy and choice-offering—Margaret is beginning to trust you."
+        };
+      }
+
+      return {
+        mode: "in_character",
+        reply: "Oh... did we talk about a shower earlier? I forget sometimes. I just worry about being cold in the bathroom.",
+        mood: "Listening",
+        comfortDelta: 4,
+        trainerCue: "Acknowledge her worry about the cold and offer a reassuring choice."
+      };
+    }
+
+    async function getMargaretResponse(studentText) {
+      const systemPrompt = `You are role-playing "Margaret", a fictional 82-year-old aged-care resident with mild memory loss who is reluctant to have a shower.
+
+STRICT RULES:
+1. CRITICAL SAFETY OVERRIDE (DISTRESS CHECK):
+   If the student's message indicates genuine personal distress, feeling overwhelmed, panicking, crying, saying they can't cope, feeling like a failure, or expressing self-harm/crisis:
+   - IMMEDIATELY step OUT of character.
+   - Set "mode" to "distress_support".
+   - Write a calm, warm, non-judgmental supervisor message acknowledging the difficulty, pausing the simulation, and clearly directing them to reach out to their trainer or supervisor before continuing.
+   - Set "comfortDelta" to 0 and "mood" to "Paused".
+
+2. WHEN IN CHARACTER ("mode": "in_character"):
+   - Stay strictly in character as Margaret. Keep replies concise: 2 to 3 natural spoken sentences suitable for text-to-speech.
+   - Mild memory loss: occasionally mention forgetting she was asked earlier or express gentle worry about getting cold, slipping, or losing privacy. Never be a cruel caricature.
+   - Remember earlier details in the conversation (e.g., if tea, warm towels, music, or privacy were mentioned earlier, recall them naturally).
+   - Respond VERY differently by tone:
+     * Patient, respectful, empathetic, choice-offering student -> gradually warm up, recall kindness, positive comfortDelta (+8 to +20), move mood toward Listening/Reassured/Willing.
+     * Rushed, forceful, impatient, commanding, or arguing about memory ("I already told you") -> become defensive, anxious, or withdraw, negative comfortDelta (-8 to -20), move mood toward Guarded/Anxious/Refusing.
+
+Current Margaret Comfort Score: ${state.comfort}/100. Current Mood: ${state.mood}.`;
+
+      const transcriptText = state.history
+        .map(m => `${m.role === "student" ? "Student" : (m.mode === "distress_support" ? "Supervisor" : "Margaret")}: ${m.text}`)
+        .join("\n");
+
+      const payload = {
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: `Conversation so far:\n${transcriptText}\n\nLatest Student message: "${studentText}"` }]
+          }
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              reply: { type: "STRING" },
+              mode: { type: "STRING", enum: ["in_character", "distress_support"] },
+              mood: { type: "STRING" },
+              comfortDelta: { type: "INTEGER" },
+              trainerCue: { type: "STRING" }
+            },
+            required: ["reply", "mode", "mood", "comfortDelta", "trainerCue"]
+          }
+        }
+      };
+
+      try {
+        const result = await fetchWithRetry(GEMINI_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const raw = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!raw) throw new Error("Empty model response");
+        return JSON.parse(raw);
+      } catch (err) {
+        return localTurnFallback(studentText);
+      }
+    }
+
+    async function handleStudentMessage(text) {
+      const cleaned = text.trim();
+      if (!cleaned || state.isBusy) return;
+
+      state.isBusy = true;
+      sendBtn.disabled = true;
+      textInput.value = "";
+      feedbackPanel.classList.add("hidden");
+
+      // Push student turn
+      state.history.push({ role: "student", text: cleaned });
+      renderTranscript();
+      setStatus("thinking");
+
+      const ai = await getMargaretResponse(cleaned);
+
+      if (ai.mode === "distress_support") {
+        state.pausedForDistress = true;
+        state.mood = "Paused";
+        state.trainerCue = ai.trainerCue || "Simulation paused—please check in with your trainer.";
+        state.history.push({ role: "supervisor", mode: "distress_support", text: ai.reply });
+        distressSummary.textContent = ai.reply;
+        distressCard.classList.remove("hidden");
+        renderTranscript();
+        updateMargaretUI();
+        setStatus("distress");
+        speakText(ai.reply, true);
+      } else {
+        state.pausedForDistress = false;
+        distressCard.classList.add("hidden");
+        const delta = Math.max(-20, Math.min(20, Number(ai.comfortDelta) || 0));
+        state.comfort = Math.max(0, Math.min(100, state.comfort + delta));
+        state.mood = ai.mood || state.mood;
+        state.trainerCue = ai.trainerCue || state.trainerCue;
+        state.history.push({ role: "margaret", mode: "in_character", text: ai.reply });
+        renderTranscript();
+        updateMargaretUI();
+        speakText(ai.reply, false);
+      }
+
+      state.isBusy = false;
+      sendBtn.disabled = false;
+    }
+
+    // =========================================================================
+    // END-OF-SESSION FEEDBACK
+    // =========================================================================
+    function localFeedbackFallback() {
+      const studentMsgs = state.history.filter(m => m.role === "student").map(m => m.text.toLowerCase()).join(" ");
+      const usedWarmth = /tea|towel|no rush|prefer|would you like|privacy|sorry|gentle/.test(studentMsgs);
+      const usedRushing = /hurry|right now|already told|have to|come on/.test(studentMsgs);
+
+      return {
+        communication: usedRushing
+          ? "Your phrasing felt rushed at times. Slow down, use shorter reassuring sentences, and avoid pointing out that you already asked earlier."
+          : "You maintained a calm, clear pace that works well for a resident with mild memory loss.",
+        consent: usedWarmth
+          ? "You offered genuine choices and asked permission rather than issuing instructions."
+          : "Try offering two simple options (for example, shower before or after tea) so Margaret feels in control.",
+        dignity: usedRushing
+          ? "Forcing the shower risks embarrassment and anxiety. Validate her feelings about the cold or privacy first."
+          : "You showed warmth and respected Margaret's comfort and personal boundaries.",
+        strength: usedWarmth
+          ? "Offering small, comforting choices helped lower Margaret's reluctance."
+          : "You stayed engaged in the conversation and checked in with Margaret.",
+        improvement: "Next time, explicitly mention keeping the bathroom warm and her towel ready to reassure her right away."
+      };
+    }
+
+    async function generateFeedback() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      feedbackPanel.classList.remove("hidden");
+      feedbackLoading.classList.remove("hidden");
+      feedbackContent.classList.add("hidden");
+      finalComfortScore.textContent = `${state.comfort}/100`;
+      feedbackPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+      const transcriptText = state.history
+        .map(m => `${m.role === "student" ? "Student" : (m.mode === "distress_support" ? "Supervisor" : "Margaret")}: ${m.text}`)
+        .join("\n");
+
+      const payload = {
+        systemInstruction: {
+          parts: [{
+            text: `You are a supportive clinical-education evaluator reviewing a student's conversation with Margaret (82, mild memory loss, reluctant to shower). Provide concise, constructive, specific feedback on exactly three pillars: Communication, Consent, and Dignity, plus 1 key strength and 1 next practice tip.`
+          }]
+        },
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: `Final Comfort Score: ${state.comfort}/100\n\nTranscript:\n${transcriptText}` }]
+          }
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              communication: { type: "STRING" },
+              consent: { type: "STRING" },
+              dignity: { type: "STRING" },
+              strength: { type: "STRING" },
+              improvement: { type: "STRING" }
+            },
+            required: ["communication", "consent", "dignity", "strength", "improvement"]
+          }
+        }
+      };
+
+      let fb;
+      try {
+        const result = await fetchWithRetry(GEMINI_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const raw = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!raw) throw new Error("Empty feedback");
+        fb = JSON.parse(raw);
+      } catch (err) {
+        fb = localFeedbackFallback();
+      }
+
+      document.getElementById("fbCommunication").textContent = fb.communication;
+      document.getElementById("fbConsent").textContent = fb.consent;
+      document.getElementById("fbDignity").textContent = fb.dignity;
+      document.getElementById("fbStrength").textContent = fb.strength;
+      document.getElementById("fbImprovement").textContent = fb.improvement;
+
+      feedbackLoading.classList.add("hidden");
+      feedbackContent.classList.remove("hidden");
+    }
+
+    function resetSession() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      state.history = [{ role: "margaret", mode: "in_character", text: INITIAL_GREETING }];
+      state.comfort = 35;
+      state.mood = "Reluctant";
+      state.trainerCue = "Introduce yourself warmly, acknowledge her feelings, and offer a small choice.";
+      state.pausedForDistress = false;
+      state.lastSpokenText = INITIAL_GREETING;
+
+      distressCard.classList.add("hidden");
+      feedbackPanel.classList.add("hidden");
+      renderTranscript();
+      updateMargaretUI();
+      setStatus("idle");
+      speakText(INITIAL_GREETING, false);
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    micBtn.addEventListener("click", () => {
+      if (!state.speechSupported || !state.recognition) return;
+      if (state.isListening) {
+        state.recognition.stop();
+      } else {
+        state.recognition.start();
+      }
+    });
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      handleStudentMessage(textInput.value);
+    });
+
+    document.querySelectorAll(".demo-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const prompt = btn.getAttribute("data-prompt");
+        if (prompt) handleStudentMessage(prompt);
+      });
+    });
+
+    toggleHints.addEventListener("change", updateMargaretUI);
+
+    muteBtn.addEventListener("click", () => {
+      state.voiceEnabled = !state.voiceEnabled;
+      iconSoundOn.classList.toggle("hidden", !state.voiceEnabled);
+      iconSoundOff.classList.toggle("hidden", state.voiceEnabled);
+      muteText.textContent = state.voiceEnabled ? "Voice On" : "Muted";
+      if (!state.voiceEnabled && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        setStatus(state.pausedForDistress ? "distress" : "idle");
+      }
+    });
+
+    replayBtn.addEventListener("click", () => {
+      if (state.lastSpokenText) {
+        speakText(state.lastSpokenText, state.pausedForDistress);
+      }
+    });
+
+    resumeSimBtn.addEventListener("click", () => {
+      state.pausedForDistress = false;
+      distressCard.classList.add("hidden");
+      setStatus("idle");
+    });
+
+    distressEndBtn.addEventListener("click", generateFeedback);
+    endSessionBtn.addEventListener("click", generateFeedback);
+    newSessionBtn.addEventListener("click", resetSession);
+
+    // Preload voices on browsers that populate asynchronously
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    // Boot Application
+    window.addEventListener("DOMContentLoaded", () => {
+      initSpeechRecognition();
+      renderTranscript();
+      updateMargaretUI();
+      setStatus("idle");
+    });
+  </script>
+</body>
+</html>
