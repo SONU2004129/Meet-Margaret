@@ -161,10 +161,18 @@ export function render() {
   const status = {pending:'AI not checked', unavailable:'AI unavailable', quota:'API quota exceeded',
     temporary:'Temporary connection failure', timeout:'AI request timed out', guard:'Local safeguards',
     invalid:'Invalid AI response', limit:'Request limit reached', duplicate:'Duplicate request'}
-  el('mode').textContent = state.mode === 'ai' ? 'AI connected' : 'Local practice - '+status[state.aiStatus]
+  const badge = el('mode')
+  badge.textContent = state.mode === 'ai' ? 'AI connected' : 'Local practice - '+status[state.aiStatus]
+  badge.className = 'rounded-full px-3 py-1.5 text-xs '+(state.mode === 'ai' ?
+    'bg-sage-600 text-white' : 'bg-amber-100 text-amber-950')
   updateMargaretUI()
   if (turnCounterEl.dataset.count !== String(state.history.length)) {
     renderTranscript()
+    el('diagnostics').replaceChildren(...state.history.filter(m => m.role !== 'student').map((m,i) => {
+      const row = document.createElement('li')
+      row.textContent = i ? 'Reply '+i+' / '+m.source+' / '+m.reason : 'Opening greeting / Local script'
+      return row
+    }))
     turnCounterEl.dataset.count = String(state.history.length)
   }
 }

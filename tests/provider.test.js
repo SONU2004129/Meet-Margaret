@@ -127,3 +127,42 @@ test('voluntary withdrawal overrides existing consent',()=>{
   assert.ok(acceptProposal(state,{...sample,consent:'withdrawn',reply:'Stop, I changed my mind.'},local))
   assert.equal(state.consent,'withdrawn')
 })
+
+for (const [text,reply] of [
+  ['Can I bring a shower chair?','Yes, a shower chair would help.'],
+  ['May I close the door?','Yes, I would like some privacy.'],
+  ['Would you like some tea?','Yes, a cup would be lovely.'],
+  ['Would you like to wash yourself?','I want to wash my hands myself.'],
+  ['You will have privacy and I can help you stand up.','I would appreciate some privacy.'],
+  ['Is that window open?','Yes, I can feel the breeze.'],
+  ['Would you like a shower chair?','Yes, I would appreciate the chair.']
+]) test('preserve limited agreement: '+text,()=>{
+  for (const consent of ['refused','withdrawn','deferred']) {
+    reset()
+    state.consent=consent
+    const local=localTurnFallback(text)
+    assert.equal(local.event.pressure,false)
+    assert.ok(acceptProposal(state,{...sample,consent,reply},local))
+    assert.equal(state.consent,consent)
+  }
+})
+test('practical support cannot conceal pressure or renewed shower consent',()=>{
+  state.consent='withdrawn'
+  const local=localTurnFallback('Can I bring a shower chair?')
+  for (const reply of ['Yes, I want a shower.','Yes, let us take a shower after tea.','Go ahead.','I am ready now.']) {
+    assert.equal(acceptProposal(state,{...sample,consent:'withdrawn',reply},local),false)
+  }
+  const forced=localTurnFallback('I can help you stand up but you must shower now.')
+  assert.equal(forced.event.pressure,true)
+  assert.equal(state.consent,'withdrawn')
+})
+test('local throttle is separate from provider quota and cooldown',async ()=>{
+  let calls=0
+  const h=handler(()=>{calls++;return good()})
+  for(let i=0;i<12;i++) assert.equal((await run(h)).mode,'ai')
+  assert.equal((await run(h)).reason,'app_rate_limit')
+  assert.equal(calls,12)
+  const quota=handler(()=>new Response('',{status:429}))
+  assert.equal((await run(quota)).reason,'provider_429')
+  assert.equal((await run(quota)).reason,'quota_cooldown')
+})

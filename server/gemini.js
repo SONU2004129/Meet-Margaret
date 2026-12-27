@@ -39,13 +39,13 @@ export async function generate(body,signal,{key,send=fetch,timeout=12000,delay=3
   const deadline = AbortSignal.any([signal,AbortSignal.timeout(timeout)])
   let attempts = 0
   let tokens = usage()
-  const result = (aiStatus,turn) => ({
-    mode:turn ? 'ai' : 'local',aiStatus,turn,
+  const result = (aiStatus,turn,reason) => ({
+    mode:turn ? 'ai' : 'local',aiStatus,turn,reason,
     metrics:{attempts,...tokens,ms:Math.round(performance.now()-started)}
   })
   const data = payload(body)
   // Bound UTF-8 input conservatively without an extra countTokens call.
-  if (Buffer.byteLength(JSON.stringify(data)) > 10000) return result('limit')
+  if (Buffer.byteLength(JSON.stringify(data)) > 10000) return result('limit',null,'input_limit')
   try {
     while (attempts < 2) {
       deadline.throwIfAborted()
@@ -59,8 +59,9 @@ export async function generate(body,signal,{key,send=fetch,timeout=12000,delay=3
       }
       if (!response.ok) {
         await response.body?.cancel()
-        if (response.status === 429) return result('quota')
-        return result(response.status >= 500 ? 'temporary' : 'unavailable')
+        if (response.status === 429) return result('quota',null,'provider_429')
+        return result(response.status >= 500 ? 'temporary' : 'unavailable',null,
+          [401,403].includes(response.status) ? 'provider_auth' : response.status >= 500 ? 'provider_5xx' : 'provider_request')
       }
       const raw = await response.text()
       deadline.throwIfAborted()
@@ -68,10 +69,10 @@ export async function generate(body,signal,{key,send=fetch,timeout=12000,delay=3
       const provider = JSON.parse(raw)
       tokens = usage(provider.usageMetadata)
       const c = provider.candidates?.[0]
-      if (c?.finishReason !== 'STOP') return result('invalid')
+      if (c?.finishReason !== 'STOP') return result('invalid',null,c ? 'incomplete_output' : 'missing_output')
       const text = c.content?.parts?.filter(p => !p.thought).map(p => p.text).join('')
       const turn = JSON.parse(text || 'null')
-      if (!validTurn(turn) || turn.reply.includes(key) || turn.topic.includes(key)) return result('invalid')
+      if (!validTurn(turn) || turn.reply.includes(key) || turn.topic.includes(key)) return result('invalid',null,'invalid_schema')
       if (turn.mode !== 'character') {
         turn.reply = ''
         turn.topic = ''
@@ -79,6 +80,8 @@ export async function generate(body,signal,{key,send=fetch,timeout=12000,delay=3
       return result('connected',turn)
     }
   } catch (error) {
-    return result(deadline.aborted ? 'timeout' : error instanceof SyntaxError ? 'invalid' : 'temporary')
+    if (deadline.aborted) return result('timeout')
+    if (error instanceof SyntaxError) return result('invalid',null,'invalid_json')
+    return result('temporary',null,'provider_network')
   }
 }

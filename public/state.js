@@ -29,12 +29,19 @@ export async function request(type) {
       method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({type, history, context:type === 'conversation' ? contextFor(state) : undefined}), signal:controller.signal
     })
-    const result = await response.json()
-    if (!response.ok || result?.ok !== true || result.type !== type ||
+    if (!response.ok) return {aiStatus:'temporary',reason:'server_http'}
+    const result = await response.json().catch(()=>null)
+    if (result?.ok !== true || result.type !== type ||
         !(result.mode === 'local' && ['unavailable','temporary','invalid','quota','guard','limit','duplicate','timeout'].includes(result.aiStatus) ||
           result.mode === 'ai' && result.aiStatus === 'connected' && validTurn(result.turn)))
-      throw new Error('Unexpected simulation response')
+      return {aiStatus:'invalid',reason:'invalid_envelope'}
+    const codes = ['provider_auth','provider_5xx','provider_request','provider_network','provider_429',
+      'quota_cooldown','app_rate_limit','concurrency_limit','input_limit','invalid_schema',
+      'invalid_json','missing_output','incomplete_output']
+    if (!codes.includes(result.reason)) delete result.reason
     return result
+  } catch {
+    return {aiStatus:controller.signal.aborted ? 'timeout' : 'temporary'}
   } finally {
     clearTimeout(timer)
     if (state.request === controller) state.request = null

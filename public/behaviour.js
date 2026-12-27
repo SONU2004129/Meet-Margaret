@@ -15,12 +15,13 @@ const negative = {
 const positive = {
   greeting: /\b(hello|hi|good (?:morning|afternoon|evening)|my name is)\b/,
   empathy: /\b(i (?:understand|hear you|can see)|that sounds|how (?:are you|do you feel)|are you (?:feeling |worried |very )?(?:anxious|scared|worried|overwhelmed|afraid|cold|upset)|what (?:worries|concerns) you)\b/,
-  reassurance: /\b(no (?:rush|hurry|pressure|need to)|must not hurry|not required to|take your time|when you are ready|do not (?:have to|need to|rush|panic|worry)|will not (?:force|rush|pressure)|we can wait|at your (?:own )?pace|plenty of time)\b/,
-  respect: /\b(i respect|your (?:choice|decision|call)|you can (?:refuse|say no|decline|stop)|not required to|we can (?:leave|skip|stop|wait|postpone)|do not (?:have to|need to)|will not (?:force|insist|pressure)|no shower|that is (?:(?:completely|absolutely|perfectly|totally) )?(?:fine|okay|ok|all right)|of course|as you wish|let us stop)\b/,
+  reassurance: /\b(no (?:rush|hurry|pressure|need to)|must not hurry|not required to|take your time|when you are ready|do not (?:have to|need to|rush|panic|worry)|will not (?:force|rush|pressure)|we can wait|at your (?:own )?pace|plenty of time|no need to hurry|you will be safe|you ll be safe|as slowly as you like)\b/,
+  respect: /\b(i respect|your (?:choice|decision|call)|it is up to you|only if you want to|i will respect|you can (?:refuse|say no|decline|stop)|not required to|we can (?:leave|skip|stop|wait|postpone)|do not (?:have to|need to)|will not (?:force|insist|pressure)|no shower|that is (?:(?:completely|absolutely|perfectly|totally) )?(?:fine|okay|ok|all right)|of course|as you wish|let us stop)\b/,
   permission: /\b(may i|can i|could i|would you (?:like|mind|be comfortable)|is it (?:ok|okay|alright)|is that (?:ok|okay)|do (?:i have your permission|you want|you consent)|with your permission)\b/,
   choice: /\b(would you (?:prefer|rather|like)|which .{0,25}prefer|you (?:can )?choose|what would you like|now or later|do you prefer|are you ready for)\b/,
   independence: /\b(by yourself|on your own|yourself|independently|you decide|you are in control)\b/,
-  privacy: /\b((?:close|lock|shut) (?:the |your )?(?:door|curtains?)|give you (?:some )?privacy|protect your privacy|keep you covered|step outside)\b/,
+  assistance: /\b(?:may i|i can|could i|can i|would you like me to) (?:assist|support|help|bring|fetch|provide|set up|put down)\b|\b(?:shower chair|bath mat|grab rail|non slip mat)\b/,
+  privacy: /\b((?:close|lock|shut) (?:the |your )?(?:door|curtains?)|(?:give you|you will have|you ll have) (?:some |complete |your )?privacy|draw the curtains|leave you in private|wait outside|protect your privacy|keep you covered|step outside)\b/,
   explanation: /\b(let me explain|i can explain|step by step|first we|so (?:that )?you (?:can|feel|stay)|because)\b/,
   apology: /\b(i am sorry|sorry|i apologize|i apologise|my mistake|i should not have)\b/
 }
@@ -29,6 +30,12 @@ export function classify(text) {
   const s = normalize(text)
   const signals = []
   const commands = s
+    // Remove only the offered action, leaving any following command intact.
+    .replace(/\b(?:i can|i could|may i|can i|could i|would you like me to) (?:help|support|assist) you (?:to )?(?:get up|stand up|take off (?:your )?(?:coat|shoes))\b/g,' ')
+    .replace(/\b(?:you will|you ll) (?:have (?:some |complete |your )?(?:privacy|time|support)|be (?:safe|covered|in control|able to choose))\b/g,' ')
+    .replace(/\b(?:you do not have to|no need to) (?:have|take) (?:a |your )?shower (?:right )?now\b/g,' ')
+    .replace(/\b(?:do you|would you|will you) consent to\b/g,' ')
+    .replace(/\b(?:there is|we have) no (?:need to |reason to )?(?:hurry|rush)\b/g,' ')
     .replace(/\b(?:did|have) you (?:already )?(?:agree|agreed|consent|consented|say yes)\b/g,' ')
     .replace(/\b(?:i will not|i would not|never) (?:do (?:it|this)|shower you|wash you|take your towel) (?:without (?:your )?(?:consent|permission)|anyway)\b/g,' ')
     .replace(/\b(?:do not|will not|must not|should not|never|no need to|no|without) (?:have to |need to )?(?:take a )?(?:hurry|rush|force|pressure|get up|stand up|shower)(?: right)?(?: now)?\b/g,' ')

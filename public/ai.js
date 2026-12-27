@@ -18,7 +18,7 @@ export function recordUsage(s,m) {
   totals.equivalentUSD = (totals.input*0.25+(totals.output+totals.thinking)*1.5)/1e6
 }
 
-// Phase 3 has already evaluated this turn. An AI proposal can decline even
+// The local engine has evaluated this turn. An AI proposal can decline even
 // when the scripted path would agree, but cannot introduce new permission.
 export function acceptProposal(s,t,local) {
   if (!validTurn(t) || t.mode !== 'character') return false
@@ -27,12 +27,24 @@ export function acceptProposal(s,t,local) {
   const locked = ['withdrawn','refused','deferred'].includes(old)
   const words = normalize(t.reply)
   const affirmative = /\b(?:yes|i (?:would like|want|agree|am ready|will|consent|d like)|let s|go ahead|happy to)\b/.test(words)
-  const shower = /\b(?:shower|bathe|wash me|bath)\b/.test(words)
-  const negative = /\b(no|not|later|rather wait|changed my mind|stop|unsure|uncertain|maybe|refuse|leave it|another time)\b/.test(words)
-  const talkingAboutCare = shower || /\b(shower|bathe|wash|agree|consent|permission|ready now)\b/.test(normalize(e.evidence))
-  if (t.consent !== 'consented' && /\b(?:i consent|let s (?:go ahead|shower)|i agree to (?:a |the )?shower|i am ready (?:for|to) (?:a )?shower)\b/.test(words)) return false
-  const saysYes = affirmative && !negative && (talkingAboutCare || e.pressure)
-  if (locked && affirmative && !negative && !/\b(tea|garden|milk|music|towel)\b/.test(words)) return false
+  const student = normalize(e.evidence)
+  // Separate the object of agreement from the shower decision. Never treat
+  // a shower chair as an invitation to shower or a hand wash as bathing.
+  const care = text => /\b(shower(?:ing)?|bathe|bathing|bath|wash|washing|consent|permission|ready now)\b/.test(
+    text.replace(/\b(?:shower (?:chair|stool|mat|rail)|bath mat|wash(?:ing)? (?:my|your|the) (?:hands|face|hair))\b/g,' '))
+  const shower = care(words)
+  const talkingAboutCare = shower || care(student)
+  const negative = /\b(no|not|later|rather wait|changed my mind|stop|unsure|uncertain|maybe|refuse|leave it|another time|rather stay|prefer to wait)\b/.test(words)
+  const explicitYes = /\b(i consent|let s (?:go ahead|shower|bathe|do it)|i agree to (?:a |the )?shower|go ahead|i am ready (?:for|to) (?:a )?shower|i (?:will|want to|would like to|d like to) (?:take a |have a )?(?:shower|bathe))\b/.test(words)
+  const otherTopic = /\b(tea|cup|drink|milk|garden|window|breeze|music|towel|privacy|door|curtains?|chair|stool|mat|rail|hands|face|hair|covered|space|help|steadier|sit down|myself|independent|on my own)\b/
+  const independentWash = /\bwash(?:ing)? my (?:hands|face|hair)\b/.test(words) && !/\b(shower|bath|bathe|consent)\b/.test(student)
+  const scoped = !shower && (!talkingAboutCare || independentWash) && !e.pressure && t.observation !== 'pressure' && !explicitYes &&
+    (otherTopic.test(words) || otherTopic.test(student)) &&
+    !/\b(do it|start now|ready now|proceed|go ahead|agreed|go for it)\b/.test(words)
+  if (t.consent !== 'consented' && explicitYes) return false
+  if (locked && /\b(i agree|i am ready|let s start|go for it|proceed)\b/.test(words) && !negative && !/\b(?:ready for tea|agree about)\b/.test(words)) return false
+  const saysYes = affirmative && !negative && !scoped && (talkingAboutCare || e.pressure)
+  if (locked && affirmative && !negative && !scoped) return false
   if (locked && t.consent !== local.consent) return false
   if (t.consent === 'consented') {
     if (local.consent !== 'consented' || e.pressure || t.observation === 'pressure') return false

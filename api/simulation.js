@@ -24,7 +24,7 @@ export function createHandler(config = {}) {
       const body = await readBody(request)
       if (!valid(body)) return reply(400,{error:'payload'})
       const {type,history} = body
-      const local = (aiStatus='unavailable') => reply(200,{type,mode:'local',aiStatus})
+      const local = (aiStatus='unavailable',reason) => reply(200,{type,mode:'local',aiStatus,reason})
       const latest = history.at(-1).text
       const key = config.key ?? process.env.GEMINI_API_KEY
       const selected = config.model ?? process.env.GEMINI_MODEL
@@ -35,8 +35,8 @@ export function createHandler(config = {}) {
       if (active.has(id)) return local('duplicate')
       const now = Date.now()
       recent = recent.filter(t => now-t < 60000)
-      if (now < cooldown) return local('quota')
-      if (recent.length >= 12 || active.size >= 3) return local('limit')
+      if (now < cooldown) return local('quota','quota_cooldown')
+      if (recent.length >= 12 || active.size >= 3) return local('limit',active.size >= 3 ? 'concurrency_limit' : 'app_rate_limit')
       recent.push(now)
       active.add(id)
       try {

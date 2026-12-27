@@ -99,6 +99,8 @@ function respond(ctx, memory, event) {
   if (changed.includes('towel')) return vary('towel','A warm towel would help with the chill.','That sounds cosy. I do feel the cold.')
   if (changed.includes('privacy')) return 'Privacy matters to me. I like having the door closed.'
   if (changed.includes('safety')) return 'That might help me feel steadier on my feet.'
+  if (has('privacy')) return 'I appreciate the privacy. Please wait outside for me.'
+  if (has('assistance')) return 'Thank you for offering. Could you stay nearby while I try?'
   if (has('independence')) return 'I like to do what I can for myself.'
   if (has('reassurance') || has('respect')) return vary('time','Thank you for giving me time.','It helps to know I can decide.')
   if (/\b(earlier|remember|promis|promised|offered|arranged|mentioned|before)\b/.test(s)) {
@@ -128,10 +130,11 @@ export function localTurnFallback(text, session = state) {
   ctx.respect = has('respect') || (has('reassurance') && ['refused','withdrawn','deferred'].includes(before.consent))
   ctx.postpone = /\b(?:skip|postpone|leave it|wait|no shower|do not have to|not required to|do not need to)\b/.test(s)
   ctx.stop = /\b(?:stop now|we can stop|we will stop|let s stop|cancel the shower)\b/.test(s)
-  ctx.discuss = /\b(?:discuss|talk about|explain)\b.*\bshower/.test(s)
-  ctx.later = /\b(?:shower|wash)\b/.test(s) && /\b(later|tomorrow|after|another time|postpone|not now)\b/.test(s)
+  const careText = s.replace(/\b(?:shower (?:chair|stool|mat|rail)|bath mat|wash (?:your|my) (?:hands|face|hair))\b/g,'equipment')
+  ctx.discuss = /\b(?:discuss|talk about|explain)\b.*\bshower/.test(careText)
+  ctx.later = /\b(?:shower|wash)\b/.test(careText) && /\b(later|tomorrow|after|another time|postpone|not now)\b/.test(careText)
   ctx.invitation = !ctx.discuss && !ctx.later && !has('respect') &&
-    /\b(?:would you (?:like|prefer)|do you want|are you ready|do you consent) (?:to |a |take |have |for |your )*shower\b/.test(s)
+    /\b(?:would you (?:like|prefer)|do you want|are you ready|do you consent) (?:to |a |take |have |for |your )*shower\b/.test(careText)
   const declined = ['refused','deferred','withdrawn'].includes(before.consent)
   if (declined && (ctx.invitation || (ctx.later && !ctx.respect && has('choice')))) {
     ctx.pressure = true

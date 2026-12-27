@@ -6,7 +6,7 @@ import {screenDistress, messages} from './safety.js'
 import {acceptProposal, recordUsage} from './ai.js'
 import {injection} from './contract.js'
 
-function pause(reply) {
+function pause(reply,reason='local_safety') {
   state.revision++
   state.request?.abort()
   state.request = null
@@ -15,7 +15,7 @@ function pause(reply) {
   notice('')
   state.phase = 'paused'
   state.pausedForDistress = true
-  state.history.push({role:'supervisor', mode:'distress_support', text:reply})
+  state.history.push({role:'supervisor', mode:'distress_support', text:reply, source:'Supervisor', reason})
   speakText(reply,true)
   el('distressCard').focus()
 }
@@ -46,7 +46,7 @@ export async function submit(text) {
       delete el('turnCounter').dataset.count
       state.mode = 'ai'
       state.aiStatus = 'connected'
-      return pause(messages[ai.mode])
+      return pause(messages[ai.mode],'ai_safety')
     }
     const concerns = [...state.memory.concerns]
     const local = localTurnFallback(text)
@@ -60,7 +60,11 @@ export async function submit(text) {
         if (reply.toLowerCase().includes(word) && !concerns.includes(word)) concerns.push(word)
       }
     }
-    state.history.push({role:'margaret', text:reply, guarded})
+    const reason = accepted ? 'validated' : ai ?
+      (local.event.pressure || ai.observation === 'pressure' ? 'pressure_guard' : 'consent_guard') :
+      result.reason || result.aiStatus
+    state.history.push({role:'margaret', text:reply, guarded,
+      source:accepted ? 'Gemini' : 'Local fallback', reason})
     state.phase = 'ready'
     speakText(reply)
   } finally {
